@@ -151,8 +151,8 @@ export async function sgDatasetSchema(
 
 export const DatasetQueryInput = z.object({
   datasetId: z.string().min(1, "datasetId is required"),
-  filters: z.record(z.union([z.string(), z.number()])).optional(),
-  like: z.record(z.string()).optional(),
+  filters: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+  like: z.record(z.string(), z.string()).optional(),
   limit: z.number().int().positive().max(1000).optional(),
   offset: z.number().int().nonnegative().optional(),
 });

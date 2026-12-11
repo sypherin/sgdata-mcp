@@ -1,6 +1,6 @@
 {
   "name": "@altronis/sgdata-mcp",
-  "version": "0.5.5",
+  "version": "0.5.6",
   "mcpName": "io.github.sypherin/sgdata-mcp",
   "description": "Comprehensive Singapore government data MCP server — ACRA, HDB, URA, Singstat, MOM, IRAS, and more. Built by Altronis.",
   "type": "module",
@@ -39,7 +39,7 @@
     "dev": "tsx src/mcp-server.ts",
     "cli": "tsx src/cli.ts",
     "test:smoke": "tsx test/smoke.ts",
-    "test": "npm run build && \"$npm_node_execpath\" test/retry-429.mjs && \"$npm_node_execpath\" test/dispatch-validate.mjs && \"$npm_node_execpath\" test/count-meta.mjs && \"$npm_node_execpath\" test/smoke-meta.mjs && \"$npm_node_execpath\" test/hdb-recent.mjs",
+    "test": "npm run build && \"$npm_node_execpath\" test/retry-429.mjs && \"$npm_node_execpath\" test/dispatch-validate.mjs && \"$npm_node_execpath\" test/count-meta.mjs && \"$npm_node_execpath\" test/smoke-meta.mjs && \"$npm_node_execpath\" test/hdb-recent.mjs && \"$npm_node_execpath\" test/cache-dir.mjs",
     "test:all-tools": "npm run build && \"$npm_node_execpath\" test/test-all-tools.mjs",
     "prepublishOnly": "npm run build"
   },
@@ -71,8 +71,8 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.4",
     "better-sqlite3": "^11.3.0",
-    "csv-parse": "^5.5.6",
-    "zod": "^3.23.8"
+    "csv-parse": "^7.0.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.11",

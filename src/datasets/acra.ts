@@ -37,7 +37,7 @@ import { z } from "zod";
 import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
 import * as nodePath from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolveCacheDir } from "../core/paths.js";
 
 import {
   type DatasetCache,
@@ -294,9 +294,7 @@ function acraSlotRelease(): void {
  * 24h so an agent retry loop gets an instant definitive answer instead of
  * re-fanning 27 shards. Best-effort: any cache error is ignored.
  */
-const ACRA_CACHE_DIR = nodePath.resolve(
-  fileURLToPath(new URL(".", import.meta.url)), "..", "..", "cache", "acra",
-);
+const acraCacheDir = (): string => nodePath.join(resolveCacheDir(), "acra");
 const ACRA_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 function acraCacheKey(kind: string, value: string): string {
@@ -306,7 +304,7 @@ function acraCacheKey(kind: string, value: string): string {
 async function acraCacheRead(key: string): Promise<unknown | undefined> {
   try {
     const raw = await fs.readFile(
-      nodePath.join(ACRA_CACHE_DIR, `${key}.json`), "utf8",
+      nodePath.join(acraCacheDir(), `${key}.json`), "utf8",
     );
     const rec = JSON.parse(raw) as { t: number; v: unknown };
     return Date.now() - rec.t <= ACRA_CACHE_TTL_MS ? rec.v : undefined;
@@ -317,8 +315,8 @@ async function acraCacheRead(key: string): Promise<unknown | undefined> {
 
 async function acraCacheWrite(key: string, v: unknown): Promise<void> {
   try {
-    await fs.mkdir(ACRA_CACHE_DIR, { recursive: true });
-    const final = nodePath.join(ACRA_CACHE_DIR, `${key}.json`);
+    await fs.mkdir(acraCacheDir(), { recursive: true });
+    const final = nodePath.join(acraCacheDir(), `${key}.json`);
     const tmp = `${final}.${process.pid}.tmp`;
     await fs.writeFile(tmp, JSON.stringify({ t: Date.now(), v }));
     await fs.rename(tmp, final);

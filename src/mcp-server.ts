@@ -19,7 +19,7 @@
 
 import { mkdirSync } from "node:fs";
 import { VERSION } from "./version.js";
-import { homedir } from "node:os";
+import { resolveCacheDir } from "./core/paths.js";
 import path from "node:path";
 
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
@@ -30,7 +30,6 @@ import {
   ListToolsRequestSchema,
   McpError,
 } from "@modelcontextprotocol/sdk/types.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
 import type { ZodError } from "zod";
 import { z } from "zod";
 
@@ -40,18 +39,6 @@ import { allDatasetEntries, createAllDatasetTools } from "./datasets/index.js";
 import { createVisualizationTools } from "./tools/visualization.js";
 import { createCrossDatasetTools } from "./tools/cross_dataset.js";
 import { createNlQueryTools } from "./tools/nl_query.js";
-
-// ---------------------------------------------------------------------------
-// Env / paths
-// ---------------------------------------------------------------------------
-
-function resolveCacheDir(): string {
-  const override = process.env["SGDATA_MCP_CACHE_DIR"];
-  if (override && override.trim().length > 0) {
-    return path.resolve(override);
-  }
-  return path.join(homedir(), ".sgdata-mcp");
-}
 
 // ---------------------------------------------------------------------------
 // Logger — stderr only. stdout belongs to the MCP transport.
@@ -162,7 +149,7 @@ function buildToolRegistry(
     inputSchema: z.object({
       tool: z.string().describe("exact tool name from sg_tool_catalog"),
       args: z
-        .record(z.unknown())
+        .record(z.string(), z.unknown())
         .default({})
         .describe("arguments object for the tool"),
     }),
@@ -188,11 +175,15 @@ function buildToolRegistry(
 
 function toolInputJsonSchema(tool: ToolDef): Record<string, unknown> {
   try {
-    const schema = zodToJsonSchema(tool.inputSchema, {
-      $refStrategy: "none",
-      target: "jsonSchema7",
+    // io "input": fields with a .default() are optional for the caller.
+    // unrepresentable "any": a type JSON Schema cannot express becomes {} rather
+    // than throwing, so one odd field never blanks the whole tool's schema.
+    const schema = z.toJSONSchema(tool.inputSchema, {
+      target: "draft-7",
+      io: "input",
+      unrepresentable: "any",
     }) as Record<string, unknown>;
-    // zod-to-json-schema wraps everything under a $schema header — strip it so
+    // toJSONSchema wraps everything under a $schema header — strip it so
     // the object at top level is just the JSON Schema itself.
     delete schema["$schema"];
     // Guarantee the top-level `type` is "object" — MCP clients expect that.

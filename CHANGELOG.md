@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.5.6 - 2026-12-11
+
+### Security
+
+- **Dependencies patched; `npm audit --omit=dev` now reports 0.** zod 3 to
+  4.6.7 (GHSA-mrhx-c7xc-m3w5, memory exhaustion on oversized collections,
+  high), csv-parse 5 to 7.0.3 (moderate), cross-spawn (critical, transitive).
+- Tool input schemas now come from zod 4's own `z.toJSONSchema` (draft-7,
+  input mode) instead of zod-to-json-schema. All 87 tools keep the same
+  properties, required fields and types as 0.5.3 (diffed); tools with no
+  arguments no longer state `additionalProperties: false`.
+
+### Fixes
+
+- **Every cache now honours `SGDATA_MCP_CACHE_DIR`.** The ACRA result cache
+  wrote into the installed package (`<pkg>/cache/acra`), which fails silently
+  on a read-only or global install and loses the 24h retry-loop guard. It now
+  lives at `<cache dir>/acra`. The dataset catalog moved from a hardcoded
+  `~/.sgdata-mcp/catalog.json` to `<cache dir>/catalog.json` (the same place
+  by default). Covered by `test/cache-dir.mjs`, which fails on 0.5.3.
+- The ACRA smoke test now waits 180s. A cold ACRA lookup takes 25-120s (86s
+  measured on 0.5.3) and the MCP SDK's default timeout is 60s.
+
 ## 0.5.5 - 2026-11-09
 
 ### New: two helper tools for small-context clients

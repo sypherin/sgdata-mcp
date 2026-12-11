@@ -5,15 +5,15 @@
  * `q` search param (and the legacy CKAN `package_search` is dead), so the old
  * `sg_search_datasets` silently returned the same default list for every query.
  * This module fetches the FULL catalog (~4.4k datasets, 441 pages of 10) once,
- * caches it to `~/.sgdata-mcp/catalog.json` for 24h, and does real keyword
+ * caches it to `<cache dir>/catalog.json` (see core/paths.ts) for 24h, and does real keyword
  * matching locally.
  */
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import os from "node:os";
+import { resolveCacheDir } from "./paths.js";
 
 const DATAGOV_BASE = "https://api-production.data.gov.sg/v2/public/api";
-const CATALOG_PATH = path.join(os.homedir(), ".sgdata-mcp", "catalog.json");
+const catalogPath = (): string => path.join(resolveCacheDir(), "catalog.json");
 const TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const CONCURRENCY = 16;
 
@@ -109,8 +109,8 @@ export async function buildCatalog(): Promise<CatalogEntry[]> {
   }
 
   try {
-    mkdirSync(path.dirname(CATALOG_PATH), { recursive: true });
-    writeFileSync(CATALOG_PATH, JSON.stringify({ fetchedAt: Date.now(), entries: all }));
+    mkdirSync(path.dirname(catalogPath()), { recursive: true });
+    writeFileSync(catalogPath(), JSON.stringify({ fetchedAt: Date.now(), entries: all }));
   } catch {
     /* cache write is best-effort */
   }
@@ -119,9 +119,9 @@ export async function buildCatalog(): Promise<CatalogEntry[]> {
 
 /** Return the cached catalog if fresh, otherwise (re)build it. */
 export async function getCatalog(forceRefresh = false): Promise<CatalogEntry[]> {
-  if (!forceRefresh && existsSync(CATALOG_PATH)) {
+  if (!forceRefresh && existsSync(catalogPath())) {
     try {
-      const c = JSON.parse(readFileSync(CATALOG_PATH, "utf8")) as {
+      const c = JSON.parse(readFileSync(catalogPath(), "utf8")) as {
         fetchedAt: number;
         entries: CatalogEntry[];
       };

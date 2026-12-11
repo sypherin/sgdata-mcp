@@ -13,7 +13,7 @@
  */
 
 import { mkdirSync } from "node:fs";
-import { homedir } from "node:os";
+import { resolveCacheDir } from "./core/paths.js";
 import path from "node:path";
 
 import { DatasetCache, DatasetDownloader, registerDatasets } from "./core/index.js";
@@ -25,12 +25,6 @@ import { createNlQueryTools } from "./tools/nl_query.js";
 
 function log(msg: string): void {
   process.stderr.write(`[sgdata-cli] ${msg}\n`);
-}
-
-function resolveCacheDir(): string {
-  const override = process.env["SGDATA_MCP_CACHE_DIR"];
-  if (override?.trim()) return path.resolve(override);
-  return path.join(homedir(), ".sgdata-mcp");
 }
 
 function buildAllTools(
