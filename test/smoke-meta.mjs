@@ -31,7 +31,7 @@ const t0 = Date.now();
 const res = await client.callTool({
   name: "sg_dispatch",
   arguments: { tool: "sg_acra_get_entity", args: { uen: "196800306E" } },
-});
+}, undefined, { timeout: 180000 }); // cold ACRA fan-out takes 25-120s; SDK default is 60s
 const body = JSON.parse(res.content[0].text);
 const hit = JSON.stringify(body).includes("DBS");
 console.log(
